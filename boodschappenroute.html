@@ -54,6 +54,9 @@ h1 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; letter-sp
 .paste textarea { width: 100%; min-height: 120px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 10px; resize: vertical; }
 .hint { color: var(--muted); font-size: .85rem; margin: 0; }
 
+.btn.mic { display: inline-flex; align-items: center; gap: 8px; }
+.btn.mic svg { width: 20px; height: 20px; flex: none; }
+.btn.mic[aria-pressed="true"] { background: var(--warn); border-color: var(--warn); color: #fff; }
 .tip { margin: 0; font-weight: 700; font-size: .95rem; color: var(--fg); }
 .banner { background: var(--warn-soft); border-radius: 12px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .9rem; }
 .banner .btn { padding: 6px 12px; font-size: .85rem; }
@@ -137,7 +140,9 @@ h1 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; letter-sp
       <p class="tip">Vergeet niet het merk en het aantal gram er bij te zetten!</p>
       <div class="row">
         <button class="btn" id="pasteAdd" type="button">Alles toevoegen</button>
+        <button class="btn quiet mic" id="micBtn" type="button" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span id="micLabel">Inspreken</span></button>
       </div>
+      <p class="hint" id="micStatus" aria-live="polite" hidden></p>
     </div>
     <div class="banner" id="exampleBanner" hidden>
       <span>Dit is een voorbeeldlijst.</span>
@@ -323,7 +328,6 @@ function shareText(groups) {
     for (const it of left) lines.push("- " + it.name);
   }
   if (lines.length === 1) lines.push("", "Alles is al gepakt!");
-  lines.push("", "Gemaakt met Boodschappenroute: https://wutruu.github.io/boodschappenroute/");
   return lines.join("\n");
 }
 
@@ -398,6 +402,48 @@ document.getElementById("pasteAdd").onclick = () => {
   const t = document.getElementById("pasteInput");
   addNames(t.value.split(/[,;\n]/)); t.value = "";
 };
+// Inspreken: wat je zegt wordt in het tekstvak getypt (spraakherkenning van de telefoon/browser)
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const btn = document.getElementById("micBtn"), label = document.getElementById("micLabel");
+  const status = document.getElementById("micStatus"), box = document.getElementById("pasteInput");
+  if (!SR) return;
+  btn.hidden = false;
+  let rec = null, wanted = false;
+  const show = msg => { status.textContent = msg; status.hidden = !msg; };
+  // "melk en brood en kaas" of "melk komma brood" -> elk product op een eigen regel
+  const toLines = t => t.replace(/\s*,\s*/g, "\n").replace(/\s+(en|komma|volgende)\s+/gi, "\n")
+    .split("\n").map(s => s.trim()).filter(Boolean);
+  const append = text => {
+    const lines = toLines(text);
+    if (!lines.length) return;
+    box.value = (box.value.trim() ? box.value.replace(/\s+$/, "") + "\n" : "") + lines.join("\n");
+    box.scrollTop = box.scrollHeight;
+  };
+  const setOn = on => { btn.setAttribute("aria-pressed", on); label.textContent = on ? "Stop" : "Inspreken"; };
+  const start = () => {
+    rec = new SR();
+    // Niet "continuous": op Android geeft dat soms dubbele woorden. Na elke zin start hij gewoon opnieuw.
+    rec.lang = "nl-NL"; rec.continuous = false; rec.interimResults = true;
+    rec.onresult = e => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const r = e.results[i];
+        if (r.isFinal) append(r[0].transcript); else interim += r[0].transcript;
+      }
+      show(interim ? "Ik hoor: " + interim : "Luisteren… zeg je boodschappen, met \"en\" of een korte pauze ertussen.");
+    };
+    rec.onerror = e => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") { wanted = false; show("De app mag de microfoon niet gebruiken. Zet de microfoon aan in de instellingen van je telefoon, of gebruik het microfoontje op je toetsenbord."); }
+      else if (e.error === "network") { wanted = false; show("Inspreken werkt alleen met internet."); }
+      else if (e.error === "no-speech") { wanted = false; }
+    };
+    rec.onend = () => { if (wanted) { try { rec.start(); return; } catch (_) {} } wanted = false; setOn(false); if (!status.textContent.startsWith("De app") && !status.textContent.startsWith("Inspreken")) show(""); };
+    try { rec.start(); wanted = true; setOn(true); show("Luisteren… zeg je boodschappen, met \"en\" of een korte pauze ertussen."); }
+    catch (_) { show("Inspreken lukt hier niet. Gebruik het microfoontje op je toetsenbord."); }
+  };
+  btn.onclick = () => { if (wanted) { wanted = false; rec && rec.stop(); } else start(); };
+})();
 document.getElementById("startEmpty").onclick = () => { state.items = []; state.example = false; save(); render(); document.getElementById("pasteInput").focus(); };
 document.getElementById("clearDone").onclick = () => { state.items = state.items.filter(i => !i.done); state.example = false; save(); render(); };
 document.getElementById("clearAll").onclick = () => { document.getElementById("confirmClear").hidden = false; };
