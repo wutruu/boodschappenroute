@@ -1,6 +1,6 @@
 // Offline-ondersteuning voor de boodschappen-app.
 // Met internet haalt de app altijd eerst de nieuwste versie op; zonder internet gebruikt hij de opgeslagen versie.
-const CACHE = "boodschappen-20261203023207";
+const CACHE = "boodschappen-20261203024334";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", e => {

@@ -200,6 +200,7 @@ const DEPTS = [
   ["koffie", "Koffie & thee"],
   ["pasta", "Pasta, rijst & wereldkeuken"],
   ["soepen", "Soepen, sauzen & kruiden"],
+  ["potgroente", "Potgroente"],
   ["conserven", "Conserven & bakken"],
   ["koek", "Koek, snoep & chocolade"],
   ["chips", "Chips & noten"],
@@ -224,7 +225,8 @@ const KW = {
   koffie: "koffie|koffiepads|pads|cups|capsules|koffiebonen|oploskoffie|filterkoffie|thee|theezakjes|groene thee|rooibos|cacao|koffiemelk|koffiecreamer|suikerklontjes|klontjes",
   pasta: "pasta|spaghetti|macaroni|penne|fusilli|tagliatelle|lasagnebladen|mie|noedels|rijst|basmati|zilvervliesrijst|risotto|risottorijst|couscous|bulgur|quinoa|wraps|tortilla|tortillas|taco|tacoschelpen|wereldkeuken|kokosmelk|sojasaus|ketjap|sambal|currypasta|curry|woksaus|nasi|bami|kroepoek|mexicaans",
   soepen: "soep|soepen|bouillon|bouillonblokjes|saus|sauzen|pastasaus|tomatensaus|pesto|ketchup|mayonaise|mayo|fritessaus|mosterd|azijn|olie|olijfolie|zonnebloemolie|frituurolie|kruiden|kruidenmix|specerijen|peper|zout|paprikapoeder|kaneel|oregano|jus|gravy|satesaus|pindasaus|dressing|slasaus|knoflooksaus|bbq saus|bbq-saus",
-  conserven: "conserven|blik|blikje|augurken|augurk|zilveruitjes|appelmoes|tonijn|knakworst|knakworsten|knakworstjes|bruine bonen|kidneybonen|witte bonen|kikkererwten|linzen|mais|tomatenpuree|gepelde tomaten|tomatenblokjes|bloem|meel|zelfrijzend bakmeel|suiker|basterdsuiker|poedersuiker|kristalsuiker|vanillesuiker|bakpoeder|gist|cakemix|pannenkoekenmix|pannenkoekmix|rozijnen|olijven|doperwten|erwten|bakken|puree",
+  potgroente: "potgroente|potgroenten|pot groente|pot groenten|potje groente|blik groente|groente in pot|groenten in pot|groente uit pot|in pot|uit pot|witte bonen in tomatensaus|bonen in tomatensaus|in tomatensaus|witte bonen|bruine bonen|kidneybonen|zwarte bonen|kikkererwten|linzen|kapucijners|tuinbonen|boontjes|doperwt|doperwten|doperwtjes|erwten|erwtjes|erwtjes en worteltjes|doperwten en wortelen|rode kool uit pot|rode kool in pot|appelrode kool|rode bieten|bietjes|mais|maiskorrels|schorseneren|wortelen in pot|worteltjes in pot|champignons in pot|asperges in pot|snijbonen in pot",
+  conserven: "conserven|blik|blikje|augurken|augurk|zilveruitjes|appelmoes|tonijn|knakworst|knakworsten|knakworstjes|tomatenpuree|gepelde tomaten|tomatenblokjes|bloem|meel|zelfrijzend bakmeel|suiker|basterdsuiker|poedersuiker|kristalsuiker|vanillesuiker|bakpoeder|gist|cakemix|pannenkoekenmix|pannenkoekmix|rozijnen|olijven|bakken|puree",
   koek: "koek|koeken|koekjes|biscuit|biscuitjes|stroopwafels|stroopwafel|snoep|snoepjes|drop|dropjes|chocola|chocolade|chocoladereep|reep|repen|winegums|kauwgom|pepermunt|lollies|spekken|marshmallows|gevulde koeken|bonbons|pepernoten|kruidnoten|speculaas|speculoos|eierkoeken|mergpijpjes",
   chips: "chips|zoutjes|nootjes|noten|pinda|pindas|pinda's|cashewnoten|borrelnoten|popcorn|nachos|tortillachips|toastjes|amandelen|walnoten|zoutstengels|kaasstengels",
   dranken: "frisdrank|cola|fanta|sprite|sinas|cassis|ijsthee|water|spa|mineraalwater|bruiswater|sap|sappen|jus d'orange|appelsap|sinaasappelsap|multivitaminesap|limonade|siroop|limonadesiroop|ranja|energiedrank|smoothie|dranken|drinken|tonic|drinkpakjes|fristi|chocomel",
@@ -283,8 +285,14 @@ function load() {
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (e) {}
   state = { store: "jumbo", items: [], routes: { jumbo: DEFAULT_ROUTE.slice() }, learned: {}, example: false, ...(saved || {}) };
-  const r = state.routes.jumbo || [];
-  state.routes.jumbo = r.filter(id => DEPT_NAME[id] && id !== "overig").concat(DEFAULT_ROUTE.filter(id => !r.includes(id)));
+  // Eigen route bewaren; nieuwe afdelingen invoegen na de afdeling waar ze in de standaardvolgorde achter staan
+  const r = (state.routes.jumbo || []).filter(id => DEPT_NAME[id] && id !== "overig");
+  DEFAULT_ROUTE.forEach((id, i) => {
+    if (r.includes(id)) return;
+    const before = DEFAULT_ROUTE.slice(0, i).reverse().find(p => r.includes(p));
+    r.splice(before ? r.indexOf(before) + 1 : 0, 0, id);
+  });
+  state.routes.jumbo = r;
   if (!saved) {
     state.example = true;
     state.items = SAMPLE.map(name => ({ id: uid(), name, cat: classify(name), done: false }));
