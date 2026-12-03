@@ -414,35 +414,41 @@ document.getElementById("pasteAdd").onclick = () => {
   // "melk en brood en kaas" of "melk komma brood" -> elk product op een eigen regel
   const toLines = t => t.replace(/\s*,\s*/g, "\n").replace(/\s+(en|komma|volgende)\s+/gi, "\n")
     .split("\n").map(s => s.trim()).filter(Boolean);
-  const append = text => {
+  // Wat je zegt komt meteen in het typvak, ook terwijl je nog praat.
+  // (Op de iPhone komt de spraak vaak nooit als "definitief" binnen, dus we wachten daar niet op.)
+  let base = "";
+  const write = text => {
     const lines = toLines(text);
-    if (!lines.length) return;
-    box.value = (box.value.trim() ? box.value.replace(/\s+$/, "") + "\n" : "") + lines.join("\n");
+    box.value = base + (base && lines.length ? "\n" : "") + lines.join("\n");
     box.scrollTop = box.scrollHeight;
   };
   const setOn = on => { btn.setAttribute("aria-pressed", on); label.textContent = on ? "Stop" : "Inspreken"; };
   const start = () => {
     rec = new SR();
+    base = box.value.replace(/\s+$/, "");
     // Niet "continuous": op Android geeft dat soms dubbele woorden. Na elke zin start hij gewoon opnieuw.
     rec.lang = "nl-NL"; rec.continuous = false; rec.interimResults = true;
     rec.onresult = e => {
-      let interim = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i];
-        if (r.isFinal) append(r[0].transcript); else interim += r[0].transcript;
-      }
-      show(interim ? "Ik hoor: " + interim : "Luisteren… zeg je boodschappen, met \"en\" of een korte pauze ertussen.");
+      let heard = "";
+      for (let i = 0; i < e.results.length; i++) heard += " " + e.results[i][0].transcript;
+      write(heard.trim());
+      show("Luisteren… zeg \"en\" of pauzeer even tussen de producten. Tik op Stop als je klaar bent.");
     };
     rec.onerror = e => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { wanted = false; show("De app mag de microfoon niet gebruiken. Zet de microfoon aan in de instellingen van je telefoon, of gebruik het microfoontje op je toetsenbord."); }
       else if (e.error === "network") { wanted = false; show("Inspreken werkt alleen met internet."); }
       else if (e.error === "no-speech") { wanted = false; }
     };
-    rec.onend = () => { if (wanted) { try { rec.start(); return; } catch (_) {} } wanted = false; setOn(false); if (!status.textContent.startsWith("De app") && !status.textContent.startsWith("Inspreken")) show(""); };
-    try { rec.start(); wanted = true; setOn(true); show("Luisteren… zeg je boodschappen, met \"en\" of een korte pauze ertussen."); }
+    rec.onend = () => { base = box.value.replace(/\s+$/, ""); if (wanted) { try { rec.start(); return; } catch (_) {} } wanted = false; setOn(false); if (!status.textContent.startsWith("De app") && !status.textContent.startsWith("Inspreken")) show(""); };
+    try { rec.start(); wanted = true; setOn(true); show("Luisteren… zeg \"en\" of pauzeer even tussen de producten. Tik op Stop als je klaar bent."); }
     catch (_) { show("Inspreken lukt hier niet. Gebruik het microfoontje op je toetsenbord."); }
   };
   btn.onclick = () => { if (wanted) { wanted = false; rec && rec.stop(); } else start(); };
+  // "Alles toevoegen" terwijl je nog inspreekt: eerst stoppen, zodat er niets meer in het lege vak komt
+  document.getElementById("pasteAdd").addEventListener("click", () => {
+    if (!wanted || !rec) return;
+    wanted = false; rec.onresult = null; base = ""; try { rec.abort(); } catch (_) { rec.stop(); }
+  });
 })();
 document.getElementById("startEmpty").onclick = () => { state.items = []; state.example = false; save(); render(); document.getElementById("pasteInput").focus(); };
 document.getElementById("clearDone").onclick = () => { state.items = state.items.filter(i => !i.done); state.example = false; save(); render(); };
