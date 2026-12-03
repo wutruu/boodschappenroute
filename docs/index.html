@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#FFD000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Boodschappen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}</style>
+</head>
+<body><title>Boodschappen app</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Layout: één smalle kolom voor de telefoon; de lijst is een route met genummerde haltes en een doorlopende lijn */
+:root {
+  --bg: #F7F7F3; --surface: #FFFFFF; --fg: #1A1A17; --muted: #66645A; --line: #E3E1D6;
+  --accent: #FFD000; --accent-soft: #FFF3B5; --accent-ink: #1A1A17; --accent-text: #7A5F00; --warn: #B0480C; --warn-soft: #FDE7D6; --done: #ABA99E;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121210; --surface: #1C1B17; --fg: #F0EEE6; --muted: #A6A391; --line: #2F2D25;
+  --accent: #FFD21F; --accent-soft: #3A3210; --accent-ink: #14120A; --accent-text: #FFD21F; --warn: #F2A15C; --warn-soft: #3A2412; --done: #67655A; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121210; --surface: #1C1B17; --fg: #F0EEE6; --muted: #A6A391; --line: #2F2D25;
+  --accent: #FFD21F; --accent-soft: #3A3210; --accent-ink: #14120A; --accent-text: #FFD21F; --warn: #F2A15C; --warn-soft: #3A2412; --done: #67655A; color-scheme: dark }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.45; }
+.wrap { max-width: 560px; margin: 0 auto; padding-block: 20px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+header { display: flex; flex-direction: column; gap: 12px; }
+.brandrow { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; letter-spacing: -0.02em; margin: 0; line-height: 1.05; text-wrap: balance; }
+.sub { color: var(--muted); font-size: .9rem; margin: 0; }
+
+.stores { display: flex; gap: 8px; flex-wrap: wrap; }
+.store { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 14px; font-size: .9rem; font-weight: 600; }
+.store[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.store:disabled { cursor: not-allowed; color: var(--muted); font-weight: 500; background: transparent; }
+.store small { font-weight: 400; }
+
+.tabs { display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+.tab { border: 0; background: transparent; border-radius: 9px; padding: 9px; font-weight: 600; color: var(--muted); }
+.tab[aria-selected="true"] { background: var(--accent-soft); color: var(--fg); }
+
+.add { display: flex; gap: 8px; }
+.add input { flex: 1; min-width: 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.btn { border: 0; border-radius: 12px; padding: 12px 16px; font-weight: 600; background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+.btn.ghost { background: transparent; color: var(--accent-text); padding: 6px 2px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.btn.quiet { background: var(--surface); color: var(--fg); border: 1px solid var(--line); }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.paste { display: flex; flex-direction: column; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.paste textarea { width: 100%; min-height: 120px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); padding: 10px; resize: vertical; }
+.hint { color: var(--muted); font-size: .85rem; margin: 0; }
+
+.tip { margin: 0; font-weight: 700; font-size: .95rem; color: var(--fg); }
+.banner { background: var(--warn-soft); border-radius: 12px; padding: 10px 14px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .9rem; }
+.banner .btn { padding: 6px 12px; font-size: .85rem; }
+
+.progress { display: flex; flex-direction: column; gap: 6px; }
+.progress .meta { display: flex; justify-content: space-between; font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s ease; }
+
+/* Route: haltes met lijn */
+.route { display: flex; flex-direction: column; }
+.stop { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; }
+.rail { position: relative; display: flex; justify-content: center; }
+.rail::after { content: ""; position: absolute; top: 34px; bottom: 0; width: 3px; background: var(--line); border-radius: 2px; }
+.stop:last-child .rail::after { display: none; }
+.num { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
+  font-family: var(--display); font-weight: 800; font-size: .9rem; font-variant-numeric: tabular-nums; position: relative; z-index: 1; margin-top: 2px; }
+.stop.unsorted .num { background: var(--warn); }
+.stop.complete .num { background: var(--done); }
+.stopbody { min-width: 0; padding-bottom: 20px; }
+.stophead { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-height: 34px; padding-top: 4px; }
+.stophead h2 { font-family: var(--display); font-weight: 600; font-size: 1.1rem; margin: 0; letter-spacing: -0.01em; }
+.stop.complete .stophead h2 { color: var(--muted); }
+.count { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.items { list-style: none; margin: 4px 0 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.item { border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.itemline { display: flex; align-items: center; }
+.check { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; border: 0; background: transparent; padding: 13px 14px; text-align: left; }
+.box { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; }
+.box svg { width: 13px; height: 13px; opacity: 0; }
+.name { overflow-wrap: anywhere; }
+.item.done .box { background: var(--accent); border-color: var(--accent); }
+.item.done .box svg { opacity: 1; }
+.item.done .name { color: var(--done); text-decoration: line-through; }
+.edit { flex: none; border: 0; background: transparent; color: var(--muted); font-size: .8rem; padding: 13px 14px; }
+.stop.unsorted .edit { color: var(--warn); font-weight: 600; }
+.editor { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 0 14px 14px 48px; }
+.editor select { flex: 1; min-width: 0; padding: 9px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); }
+.editor .del { border: 1px solid var(--line); background: transparent; border-radius: 10px; padding: 9px 12px; color: var(--warn); font-weight: 600; }
+
+.empty { text-align: center; color: var(--muted); padding: 32px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: 14px; }
+.empty strong { display: block; color: var(--fg); font-family: var(--display); font-size: 1.15rem; margin-bottom: 4px; }
+
+/* Route aanpassen */
+.order { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.order li { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 14px; border-top: 1px solid var(--line); }
+.order li:first-child { border-top: 0; }
+.order .n { width: 26px; font-family: var(--display); font-weight: 800; color: var(--accent-text); font-variant-numeric: tabular-nums; }
+.order .dn { flex: 1; min-width: 0; }
+.mv { width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); display: grid; place-items: center; }
+.mv:disabled { opacity: .35; cursor: default; }
+.mv svg { width: 16px; height: 16px; }
+
+.footer { color: var(--muted); font-size: .8rem; border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.toggle { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--fg); }
+.toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+@media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="brandrow">
+      <h1>Boodschappenroute</h1>
+      <p class="sub" id="storeLabel">Looproute: Jumbo</p>
+    </div>
+    <div class="stores" role="group" aria-label="Supermarkt">
+      <button class="store" id="store-jumbo" aria-pressed="true">Jumbo</button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-list" aria-selected="true">Lijst</button>
+      <button class="tab" role="tab" id="tab-route" aria-selected="false">Winkelroute</button>
+    </div>
+  </header>
+
+  <section id="view-list" style="display:flex;flex-direction:column;gap:16px">
+    <div class="paste" id="pastePanel">
+      <label for="pasteInput" class="hint">Typ of plak hier je boodschappen: één product per regel, of gescheiden door komma's.</label>
+      <textarea id="pasteInput" placeholder="Calvé pindakaas 350 gr&#10;2 komkommers&#10;Page wc-papier 8 rollen&#10;Jumbo kipfilet 500 gr"></textarea>
+      <p class="tip">Vergeet niet het merk en het aantal gram er bij te zetten!</p>
+      <div class="row">
+        <button class="btn" id="pasteAdd" type="button">Alles toevoegen</button>
+      </div>
+    </div>
+    <div class="banner" id="exampleBanner" hidden>
+      <span>Dit is een voorbeeldlijst.</span>
+      <button class="btn" id="startEmpty" type="button">Begin met een lege lijst</button>
+    </div>
+    <div class="progress" id="progress">
+      <div class="meta"><span id="progressText"></span><span id="progressStops"></span></div>
+      <div class="bar"><i id="progressBar" style="width:0"></i></div>
+    </div>
+    <div class="route" id="route"></div>
+    <div class="row" id="listActions">
+      <button class="btn quiet" id="clearDone" type="button">Afgevinkte weghalen</button>
+      <button class="btn quiet" id="clearAll" type="button">Lijst leegmaken</button>
+    </div>
+    <div class="banner" id="confirmClear" hidden>
+      <span>Hele lijst leegmaken?</span>
+      <div class="row">
+        <button class="btn" id="confirmYes" type="button">Ja, leegmaken</button>
+        <button class="btn quiet" id="confirmNo" type="button">Nee</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-route" hidden style="flex-direction:column;gap:14px">
+    <p class="hint">Zo loop je door de winkel. Klopt de volgorde niet met jouw Jumbo? Zet de afdelingen dan in de volgorde waarin jij ze tegenkomt. Je lijst wordt daarna meteen zo gesorteerd.</p>
+    <ol class="order" id="order"></ol>
+    <div class="row"><button class="btn quiet" id="resetRoute" type="button">Standaardvolgorde terugzetten</button></div>
+  </section>
+
+  <div class="footer">
+    <label class="toggle"><input type="checkbox" id="wake"> Scherm aan laten tijdens het boodschappen doen</label>
+    <span>Geen officiële app van Jumbo. De standaardvolgorde is een schatting van een gemiddelde Jumbo; elke winkel kan iets anders zijn ingericht. Je lijst wordt alleen op dit apparaat bewaard.</span>
+  </div>
+</div>
+
+<script>
+const DEPTS = [
+  ["agf", "Groente & fruit"],
+  ["brood", "Brood & bakkerij"],
+  ["vlees", "Vlees, kip & vis"],
+  ["vleeswaren", "Vleeswaren & kaas"],
+  ["zuivel", "Zuivel, boter & eieren"],
+  ["maaltijden", "Maaltijden & salades"],
+  ["ontbijt", "Ontbijt & broodbeleg"],
+  ["koffie", "Koffie & thee"],
+  ["pasta", "Pasta, rijst & wereldkeuken"],
+  ["soepen", "Soepen, sauzen & kruiden"],
+  ["conserven", "Conserven & bakken"],
+  ["koek", "Koek, snoep & chocolade"],
+  ["chips", "Chips & noten"],
+  ["dranken", "Frisdrank & sappen"],
+  ["alcohol", "Bier & wijn"],
+  ["drogist", "Drogisterij & baby"],
+  ["huishouden", "Huishouden & dieren"],
+  ["diepvries", "Diepvries"]
+];
+const DEPT_NAME = Object.fromEntries(DEPTS);
+DEPT_NAME.overig = "Nog niet ingedeeld";
+const DEFAULT_ROUTE = DEPTS.map(d => d[0]);
+
+const KW = {
+  agf: "groente|groenten|fruit|appel|peer|peren|banaan|bananen|sinaasappel|mandarijn|mandarijnen|citroen|citroenen|limoen|druif|druiven|aardbei|aardbeien|blauwe bessen|bessen|framboos|frambozen|kiwi|mango|ananas|meloen|watermeloen|avocado|tomaat|tomaten|cherrytomaatjes|komkommer|paprika|sla|ijsbergsla|rucola|spinazie|andijvie|boerenkool|spruitjes|broccoli|bloemkool|wortel|wortels|wortelen|winterpeen|ui|uien|rode ui|knoflook|prei|courgette|aubergine|champignon|champignons|paddenstoelen|aardappel|aardappelen|aardappels|krieltjes|zoete aardappel|sperziebonen|snijbonen|gember|peterselie|basilicum|bieslook|verse kruiden|radijs|radijsjes|selderij|bleekselderij|venkel|pompoen|asperges|witlof|rode kool|zuurkool|stamppotgroente|salade|slamix|rauwkost|tauge|nectarine|perzik|pruimen|granaatappel|lente-ui|bosui",
+  brood: "brood|broodje|broodjes|bolletjes|bolletje|pistolet|pistolets|croissant|croissants|stokbrood|baguette|krentenbol|krentenbollen|tijgerbrood|bruinbrood|witbrood|volkorenbrood|ciabatta|pita|pitabroodjes|afbakbrood|taart|gebak|appeltaart|tompouce|muffin|muffins|donut|donuts|pannenkoeken|poffertjes|brioche",
+  vlees: "vlees|gehakt|rundergehakt|half-om-half|kipfilet|kip|kippenpoten|drumsticks|kippendijen|kipdijen|kipdij|biefstuk|steak|hamburger|hamburgers|worst|worstjes|braadworst|rookworst|speklapjes|spek|spekjes|karbonade|karbonades|varkenshaas|schnitzel|slavink|slavinken|shoarma|kalkoen|lamsvlees|riblappen|sucadelapjes|stoofvlees|runderlappen|vis|zalm|zalmfilet|kabeljauw|garnalen|kibbeling|pangasius|scholfilet|haring|mosselen|tartaar|filet|gyros|saucijzen|cordon bleu|kipschnitzel|kipgehakt|vegaburger|vegetarisch",
+  vleeswaren: "vleeswaren|ham|achterham|salami|cervelaat|rosbief|boterhamworst|leverworst|smeerleverworst|pate|kaas|jonge kaas|belegen kaas|oude kaas|geraspte kaas|geitenkaas|brie|camembert|mozzarella|feta|parmezaan|smeerkaas|kaasplakken|hummus|tapenade|dip|dips|kipkerrie|filet americain|plakjes kaas|zuivelspread",
+  zuivel: "zuivel|melk|halfvolle melk|volle melk|magere melk|karnemelk|chocolademelk|yoghurt|griekse yoghurt|kwark|vla|pap|boter|roomboter|margarine|halvarine|bakboter|eieren|ei|slagroom|room|kookroom|creme fraiche|zure room|skyr|drinkyoghurt|toetje|toetjes|pudding|havermelk|sojamelk|amandelmelk|roomkaas|cottage cheese|mascarpone|zuivelspread",
+  maaltijden: "maaltijd|maaltijden|kant-en-klaar|kant en klaar|maaltijdsalade|pastasalade|huzarensalade|kipsalade|eiersalade|tonijnsalade|verse pasta|ravioli|tortellini|verse pizza|lasagne|verse soep|sushi|quiche|wraps kip|stamppot",
+  ontbijt: "pindakaas|jam|hagelslag|vlokken|chocoladepasta|chocopasta|nutella|honing|stroop|appelstroop|cornflakes|muesli|cruesli|granola|havermout|ontbijtgranen|beschuit|beschuiten|crackers|knackebrod|rijstwafels|ontbijtkoek|ontbijt|beleg|broodbeleg|sandwichspread|sandwich spread|vruchtenhagel|muisjes|speculoospasta|kokosbrood",
+  koffie: "koffie|koffiepads|pads|cups|capsules|koffiebonen|oploskoffie|filterkoffie|thee|theezakjes|groene thee|rooibos|cacao|koffiemelk|koffiecreamer|suikerklontjes|klontjes",
+  pasta: "pasta|spaghetti|macaroni|penne|fusilli|tagliatelle|lasagnebladen|mie|noedels|rijst|basmati|zilvervliesrijst|risotto|risottorijst|couscous|bulgur|quinoa|wraps|tortilla|tortillas|taco|tacoschelpen|wereldkeuken|kokosmelk|sojasaus|ketjap|sambal|currypasta|curry|woksaus|nasi|bami|kroepoek|mexicaans",
+  soepen: "soep|soepen|bouillon|bouillonblokjes|saus|sauzen|pastasaus|tomatensaus|pesto|ketchup|mayonaise|mayo|fritessaus|mosterd|azijn|olie|olijfolie|zonnebloemolie|frituurolie|kruiden|kruidenmix|specerijen|peper|zout|paprikapoeder|kaneel|oregano|jus|gravy|satesaus|pindasaus|dressing|slasaus|knoflooksaus|bbq saus|bbq-saus",
+  conserven: "conserven|blik|blikje|augurken|augurk|zilveruitjes|appelmoes|tonijn|knakworst|knakworsten|knakworstjes|bruine bonen|kidneybonen|witte bonen|kikkererwten|linzen|mais|tomatenpuree|gepelde tomaten|tomatenblokjes|bloem|meel|zelfrijzend bakmeel|suiker|basterdsuiker|poedersuiker|kristalsuiker|vanillesuiker|bakpoeder|gist|cakemix|pannenkoekenmix|pannenkoekmix|rozijnen|olijven|doperwten|erwten|bakken|puree",
+  koek: "koek|koeken|koekjes|biscuit|biscuitjes|stroopwafels|stroopwafel|snoep|snoepjes|drop|dropjes|chocola|chocolade|chocoladereep|reep|repen|winegums|kauwgom|pepermunt|lollies|spekken|marshmallows|gevulde koeken|bonbons|pepernoten|kruidnoten|speculaas|speculoos|eierkoeken|mergpijpjes",
+  chips: "chips|zoutjes|nootjes|noten|pinda|pindas|pinda's|cashewnoten|borrelnoten|popcorn|nachos|tortillachips|toastjes|amandelen|walnoten|zoutstengels|kaasstengels",
+  dranken: "frisdrank|cola|fanta|sprite|sinas|cassis|ijsthee|water|spa|mineraalwater|bruiswater|sap|sappen|jus d'orange|appelsap|sinaasappelsap|multivitaminesap|limonade|siroop|limonadesiroop|ranja|energiedrank|smoothie|dranken|drinken|tonic|drinkpakjes|fristi|chocomel",
+  alcohol: "bier|pils|biertje|speciaalbier|wijn|rode wijn|witte wijn|rose|prosecco|cava|champagne|radler|alcoholvrij bier|wodka|whisky|rum|gin|jenever|likeur|port",
+  drogist: "drogisterij|shampoo|conditioner|douchegel|zeep|handzeep|tandpasta|tandenborstel|tandenborstels|deodorant|deo|scheermesjes|scheerschuim|maandverband|tampons|inlegkruisjes|luiers|billendoekjes|babydoekjes|babyvoeding|flesvoeding|zonnebrand|bodylotion|paracetamol|ibuprofen|pleisters|vitamines|vitamine|wattenstaafjes|wattenschijfjes|make-up|mondwater|nagellak|haarlak|gel|haargel|dagcreme|nachtcreme|handcreme|creme|lippenbalsem|condooms",
+  huishouden: "huishouden|wc-papier|wcpapier|wc papier|toiletpapier|keukenrol|keukenpapier|tissues|zakdoekjes|afwasmiddel|vaatwastabletten|vaatwasblokjes|vaatwasmiddel|wasmiddel|wasverzachter|allesreiniger|schoonmaakmiddel|bleek|wc-reiniger|vuilniszakken|afvalzakken|pedaalemmerzakken|aluminiumfolie|vershoudfolie|bakpapier|diepvrieszakjes|boterhamzakjes|sponsjes|schuursponsjes|batterijen|lampen|lampje|kaarsen|waxinelichtjes|aansteker|lucifers|kattenvoer|hondenvoer|kattenbakvulling|dierenvoer|brokjes|vogelvoer|ontkalker|glasreiniger|vaatdoekjes",
+  diepvries: "diepvries|ijs|ijsjes|roomijs|waterijsjes|pizza|pizzas|pizza's|diepvriespizza|patat|friet|frites|kroketten|kroket|frikandel|frikandellen|bitterballen|loempia|loempias|diepvriesgroente|vissticks|kipnuggets|nuggets|ijsblokjes|bevroren|ovenfriet|ovenfrites|diepvriesspinazie"
+};
+
+function norm(s) {
+  return String(s).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+const UNIT = "x|st|stuk|stuks|kg|kilo|g|gr|gram|l|liter|ml|cl|pak|pakken|pakje|pakjes|zak|zakken|zakje|blik|blikken|fles|flessen|pot|potje|potten|bos|bosje|doos|doosje|net|netje|bak|bakje|tros|krop|stronk|rol|rollen|plak|plakken";
+const QTY_START = new RegExp("^(\\d+([.,]\\d+)?\\s*(" + UNIT + ")?\\.?\\s+|(een|twee|drie|vier|vijf|zes)\\s+)", "i");
+const QTY_END = new RegExp("\\s+\\(?\\d+([.,]\\d+)?\\s*(" + UNIT + ")?\\.?\\)?$", "i");
+function clean(name) {
+  let n = norm(name);
+  for (let i = 0; i < 2; i++) n = n.replace(QTY_START, "").replace(QTY_END, "").trim();
+  return n;
+}
+
+const KW_LIST = [];
+for (const [cat, list] of Object.entries(KW)) for (const k of list.split("|")) KW_LIST.push([norm(k), cat]);
+const isLetter = c => /[a-z0-9]/.test(c || "");
+const PLURAL_TAIL = new Set(["", "s", "n", "en", "je", "jes", "tje", "tjes", "'s"]);
+
+function classify(name) {
+  const n = clean(name);
+  if (!n) return "overig";
+  if (state.learned[n]) return state.learned[n];
+  let best = "overig", score = 0;
+  for (const [k, cat] of KW_LIST) {
+    let idx = n.indexOf(k);
+    while (idx !== -1) {
+      const startOk = idx === 0 || !isLetter(n[idx - 1]);
+      let j = idx + k.length; let tail = "";
+      while (j < n.length && (isLetter(n[j]) || n[j] === "'")) { tail += n[j]; j++; }
+      const endOk = PLURAL_TAIL.has(tail);
+      if (k.length > 3 || (startOk && endOk)) {
+        // In Nederlandse samenstellingen staat het hoofdwoord achteraan: appelSAP, geitenKAAS
+        // Groente en fruit is vaak een smaak ("chips paprika", "aardbeien yoghurt"), dus die verliest van andere treffers
+        const s = (endOk ? 1000 : 0) + k.length * 2 + (startOk ? 1 : 0) - (cat === "agf" ? 50 : 0);
+        if (s > score) { score = s; best = cat; }
+      }
+      idx = n.indexOf(k, idx + 1);
+    }
+  }
+  return best;
+}
+
+const STORE_KEY = "boodschappenroute.v1";
+const SAMPLE = ["melk", "bananen", "pindakaas", "wc-papier", "kipfilet", "2 komkommers", "volkorenbrood", "pizza", "appelsap", "chips paprika", "koffiepads", "eieren", "spaghetti", "geraspte kaas", "tandpasta", "tomatensoep"];
+let state;
+function uid() { return Math.random().toString(36).slice(2, 10); }
+function load() {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch (e) {}
+  state = { store: "jumbo", items: [], routes: { jumbo: DEFAULT_ROUTE.slice() }, learned: {}, example: false, ...(saved || {}) };
+  const r = state.routes.jumbo || [];
+  state.routes.jumbo = r.filter(id => DEPT_NAME[id] && id !== "overig").concat(DEFAULT_ROUTE.filter(id => !r.includes(id)));
+  if (!saved) {
+    state.example = true;
+    state.items = SAMPLE.map(name => ({ id: uid(), name, cat: classify(name), done: false }));
+    state.items[1].done = true;
+  }
+}
+function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+function addItems(list) {
+  if (!list.length) return;
+  if (state.example) { state.items = []; state.example = false; }
+  for (const { name, cat } of list) state.items.push({ id: uid(), name, cat, done: false });
+  save(); render();
+}
+function addNames(names) {
+  const list = names.map(s => s.replace(/^\s*([-*•·]|\[\s?\]|\d+[.)])\s*/, "").trim()).filter(Boolean);
+  addItems(list.map(name => ({ name, cat: classify(name) })));
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const CHECK = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5" stroke="var(--accent-ink)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const UP = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 10l4.5-4.5L12.5 10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const DOWN = '<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 6l4.5 4.5L12.5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+let openEditor = null;
+let view = "list";
+
+function deptOptions(sel) {
+  return state.routes.jumbo.map(id => `<option value="${id}"${id === sel ? " selected" : ""}>${esc(DEPT_NAME[id])}</option>`).join("")
+    + `<option value="overig"${sel === "overig" ? " selected" : ""}>Nog niet ingedeeld</option>`;
+}
+
+function renderList() {
+  const items = state.items;
+  const route = ["overig"].concat(state.routes.jumbo);
+  const groups = route.map(id => ({ id, items: items.filter(i => i.cat === id) })).filter(g => g.items.length);
+  const done = items.filter(i => i.done).length;
+  document.getElementById("exampleBanner").hidden = !state.example;
+  document.getElementById("progress").hidden = !items.length;
+  document.getElementById("listActions").hidden = !items.length;
+  document.getElementById("progressText").textContent = `${done} van ${items.length} in je mandje`;
+  const stops = groups.filter(g => g.id !== "overig").length;
+  document.getElementById("progressStops").textContent = `${stops} ${stops === 1 ? "afdeling" : "afdelingen"}`;
+  document.getElementById("progressBar").style.width = items.length ? (done / items.length * 100) + "%" : "0";
+
+  const el = document.getElementById("route");
+  if (!items.length) {
+    el.innerHTML = `<div class="empty"><strong>Je lijst is leeg</strong>Typ of plak hierboven je boodschappen en tik op Alles toevoegen.</div>`;
+    return;
+  }
+  let n = 0;
+  el.innerHTML = groups.map(g => {
+    const unsorted = g.id === "overig";
+    const label = unsorted ? "?" : ++n;
+    const left = g.items.filter(i => !i.done).length;
+    const complete = left === 0;
+    return `<div class="stop${unsorted ? " unsorted" : ""}${complete ? " complete" : ""}">
+      <div class="rail"><span class="num">${complete ? "✓" : label}</span></div>
+      <div class="stopbody">
+        <div class="stophead"><h2>${esc(DEPT_NAME[g.id])}</h2><span class="count">${complete ? "klaar" : left + " te pakken"}</span></div>
+        ${unsorted ? `<p class="hint">Deze producten herkent de app nog niet. Kies een afdeling, dan onthoudt hij het voor de volgende keer.</p>` : ""}
+        <ul class="items">${g.items.map(it => `
+          <li class="item${it.done ? " done" : ""}" data-id="${it.id}">
+            <div class="itemline">
+              <button class="check" data-act="toggle" aria-pressed="${it.done}"><span class="box">${CHECK}</span><span class="name">${esc(it.name)}</span></button>
+              <button class="edit" data-act="edit" aria-expanded="${openEditor === it.id}">${unsorted ? "Kies afdeling" : "Wijzig"}</button>
+            </div>
+            ${openEditor === it.id ? `<div class="editor">
+              <select id="sel-${it.id}" data-act="cat" aria-label="Afdeling voor ${esc(it.name)}">${deptOptions(it.cat)}</select>
+              <button class="del" data-act="del">Verwijderen</button>
+            </div>` : ""}
+          </li>`).join("")}
+        </ul>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function renderRoute() {
+  const r = state.routes.jumbo;
+  document.getElementById("order").innerHTML = r.map((id, i) => `
+    <li data-id="${id}"><span class="n">${i + 1}</span><span class="dn">${esc(DEPT_NAME[id])}</span>
+      <button class="mv" data-mv="-1" ${i === 0 ? "disabled" : ""} aria-label="${esc(DEPT_NAME[id])} eerder in de route">${UP}</button>
+      <button class="mv" data-mv="1" ${i === r.length - 1 ? "disabled" : ""} aria-label="${esc(DEPT_NAME[id])} later in de route">${DOWN}</button>
+    </li>`).join("");
+}
+
+function render() {
+  document.getElementById("view-list").style.display = view === "list" ? "flex" : "none";
+  const vr = document.getElementById("view-route");
+  vr.hidden = view !== "route"; vr.style.display = view === "route" ? "flex" : "none";
+  document.getElementById("tab-list").setAttribute("aria-selected", view === "list");
+  document.getElementById("tab-route").setAttribute("aria-selected", view === "route");
+  if (view === "list") renderList(); else renderRoute();
+}
+
+// Events
+document.getElementById("pasteAdd").onclick = () => {
+  const t = document.getElementById("pasteInput");
+  addNames(t.value.split(/[,;\n]/)); t.value = "";
+};
+document.getElementById("startEmpty").onclick = () => { state.items = []; state.example = false; save(); render(); document.getElementById("pasteInput").focus(); };
+document.getElementById("clearDone").onclick = () => { state.items = state.items.filter(i => !i.done); state.example = false; save(); render(); };
+document.getElementById("clearAll").onclick = () => { document.getElementById("confirmClear").hidden = false; };
+document.getElementById("confirmNo").onclick = () => { document.getElementById("confirmClear").hidden = true; };
+document.getElementById("confirmYes").onclick = () => { state.items = []; state.example = false; document.getElementById("confirmClear").hidden = true; save(); render(); };
+document.getElementById("tab-list").onclick = () => { view = "list"; render(); };
+document.getElementById("tab-route").onclick = () => { view = "route"; render(); };
+document.getElementById("resetRoute").onclick = () => { state.routes.jumbo = DEFAULT_ROUTE.slice(); save(); render(); };
+
+const routeEl = document.getElementById("route");
+routeEl.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]"); if (!btn || btn.tagName === "SELECT") return;
+  const id = btn.closest(".item").dataset.id;
+  const it = state.items.find(i => i.id === id); if (!it) return;
+  if (btn.dataset.act === "toggle") { it.done = !it.done; save(); render(); }
+  else if (btn.dataset.act === "edit") { openEditor = openEditor === id ? null : id; render(); }
+  else if (btn.dataset.act === "del") { state.items = state.items.filter(i => i.id !== id); openEditor = null; save(); render(); }
+});
+routeEl.addEventListener("change", e => {
+  if (e.target.dataset.act !== "cat") return;
+  const id = e.target.closest(".item").dataset.id;
+  const it = state.items.find(i => i.id === id); if (!it) return;
+  it.cat = e.target.value;
+  const key = clean(it.name);
+  if (key) { if (it.cat === "overig") delete state.learned[key]; else state.learned[key] = it.cat; }
+  openEditor = null; save(); render();
+});
+document.getElementById("order").addEventListener("click", e => {
+  const b = e.target.closest("[data-mv]"); if (!b || b.disabled) return;
+  const r = state.routes.jumbo, id = b.closest("li").dataset.id, i = r.indexOf(id), j = i + Number(b.dataset.mv);
+  if (j < 0 || j >= r.length) return;
+  [r[i], r[j]] = [r[j], r[i]]; save(); render();
+  const again = document.querySelector(`#order li[data-id="${id}"] [data-mv="${b.dataset.mv}"]`);
+  if (again && !again.disabled) again.focus();
+});
+
+// Scherm aan laten
+let wakeLock = null;
+const wakeBox = document.getElementById("wake");
+async function setWake(on) {
+  try {
+    if (on && "wakeLock" in navigator) { wakeLock = await navigator.wakeLock.request("screen"); }
+    else if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+  } catch (e) { wakeBox.checked = false; }
+}
+wakeBox.addEventListener("change", () => setWake(wakeBox.checked));
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && wakeBox.checked) setWake(true); });
+
+load(); render();
+</script>
+
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").then(reg => reg.update()).catch(() => {});
+  });
+  // Nieuwe versie actief geworden: Ã©Ã©n keer herladen zodat je meteen de nieuwste app ziet
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded) { reloaded = true; location.reload(); } });
+}
+</script>
+</body>
+</html>
